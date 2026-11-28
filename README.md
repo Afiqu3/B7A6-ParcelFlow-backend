@@ -147,6 +147,8 @@ Health check: `GET http://localhost:5000/` → welcome message.
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary |
 | `BKASH_BASE_URL` / `BKASH_USERNAME` / `BKASH_PASSWORD` / `BKASH_APP_KEY` / `BKASH_APP_SECRET` / `BKASH_CALLBACK_URL` | bKash tokenized checkout |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | Configure at least one for AI chat and dashboard reports |
+| `GEMINI_API_URL`, `GROQ_API_URL`, `GROQ_MODEL`, `OPENROUTER_API_URL`, `OPENROUTER_MODEL` | Optional AI provider URL/model overrides |
 
 ---
 

@@ -458,6 +458,43 @@ Read-only analytics for each role's dashboard. Every response includes totals, s
 
 ---
 
+## 11. AI — `/api/v1/ai`
+
+AI provider credentials are configured only in the backend environment. The
+backend attempts configured providers in this order: Gemini, Groq, then
+OpenRouter.
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/chat` | 🌐 Public | Generate a ParcelFlow support-chat response |
+| POST | `/dashboard-report` | 🔒 Any signed-in dashboard role | Generate a report from server-fetched statistics for the current user |
+
+**POST `/chat`**
+
+```json
+{
+  "messages": [
+    { "role": "user", "content": "How do I track a parcel?" }
+  ]
+}
+```
+
+Accepts 1–12 messages, limits each message to 1,200 characters and the body to
+20 KB, and requires the last message to be from the user. It returns the
+standard response envelope with `data.reply`. Chat is public; configure
+platform-level rate limiting or abuse protection for production usage.
+
+**POST `/dashboard-report`** takes no metrics or role from the client. The
+backend authenticates the user, uses their role and ID to fetch their own
+dashboard statistics, and returns the standard response envelope with
+`data.report`. Provider failures return 503.
+
+The AI receives the submitted chat and generated report prompt. It does not
+fetch public website pages or provide live parcel tracking. Do not send
+passwords, payment credentials, or verification codes in chat.
+
+---
+
 ## Enum reference
 
 | Enum | Values |

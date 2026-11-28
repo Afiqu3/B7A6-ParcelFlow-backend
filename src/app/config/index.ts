@@ -40,4 +40,12 @@ export default {
 	bkash_app_key: process.env.BKASH_APP_KEY!,
 	bkash_app_secret: process.env.BKASH_APP_SECRET!,
 	bkash_callback_url: process.env.BKASH_CALLBACK_URL!,
+	gemini_api_key: process.env.GEMINI_API_KEY,
+	gemini_api_url: process.env.GEMINI_API_URL,
+	groq_api_key: process.env.GROQ_API_KEY,
+	groq_api_url: process.env.GROQ_API_URL,
+	groq_model: process.env.GROQ_MODEL,
+	openrouter_api_key: process.env.OPENROUTER_API_KEY,
+	openrouter_api_url: process.env.OPENROUTER_API_URL,
+	openrouter_model: process.env.OPENROUTER_MODEL,
 };
