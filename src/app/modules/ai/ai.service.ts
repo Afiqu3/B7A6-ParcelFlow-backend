@@ -12,6 +12,8 @@ type AIProvider = {
 	request: () => Promise<string>;
 };
 
+const PARCELFLOW_WEBSITE_URL = "https://parcelflow-liart.vercel.app";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
 }
@@ -248,16 +250,22 @@ const generateResponse = async (
 	);
 };
 
-const generateChatReply = (messages: AIMessage[]) =>
-	generateResponse(
+const generateChatReply = async (messages: AIMessage[]) => {
+	const reply = await generateResponse(
 		`You are ParcelFlow's friendly support assistant for a courier and payments service for merchants in Bangladesh.
 Help users understand parcel booking, tracking, delivery types, cash on delivery, bKash payments, merchant accounts, rider applications, and how to use the website.
 Keep answers concise, practical, and grounded in the conversation. Do not invent live parcel status, account information, exact prices, service guarantees, or policies. When information is account-specific or uncertain, direct the user to log in or contact support at afiquehossain84@gmail.com.
 Format responses using standard Markdown: use **bold** for important labels, numbered lists for sequential steps, and bullet lists for non-sequential items. Do not output raw HTML.
-Useful website pages: /pricing, /how-it-works, /contact, /ride-with-us, /apply-rider, and /login. Never ask users to provide passwords, payment credentials, verification codes, or sensitive personal information.`,
+The official website is ${PARCELFLOW_WEBSITE_URL}. When giving a link, use this exact domain; never make up or substitute another ParcelFlow domain. Useful pages are ${PARCELFLOW_WEBSITE_URL}/pricing, ${PARCELFLOW_WEBSITE_URL}/how-it-works, ${PARCELFLOW_WEBSITE_URL}/contact, ${PARCELFLOW_WEBSITE_URL}/ride-with-us, ${PARCELFLOW_WEBSITE_URL}/apply-rider, and ${PARCELFLOW_WEBSITE_URL}/login.
+Never ask users to provide passwords, payment credentials, verification codes, or sensitive personal information.`,
 		messages,
 		600,
 	);
+	return reply.replaceAll(
+		/https?:\/\/(?:www\.)?parcelflow\.com(?![\w.-])/gi,
+		PARCELFLOW_WEBSITE_URL,
+	);
+};
 
 const generateDashboardReport = (
 	role: "MERCHANT" | "RIDER" | "ADMIN" | "SUPER_ADMIN",
