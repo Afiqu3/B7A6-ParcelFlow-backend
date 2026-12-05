@@ -7,19 +7,7 @@ import { sendResponse } from "../../utils/sendResponse";
 import { StatsService } from "../stats/stats.service";
 import { AiService } from "./ai.service";
 
-const MAX_CHAT_BODY_BYTES = 20_000;
-
 const chat = catchAsync(async (req: Request, res: Response) => {
-	if (
-		Buffer.byteLength(JSON.stringify(req.body ?? {}), "utf8") >
-		MAX_CHAT_BODY_BYTES
-	) {
-		throw new AppError(
-			httpStatus.NOT_ACCEPTABLE,
-			"Your message is too large. Please shorten it and try again.",
-		);
-	}
-
 	const reply = await AiService.generateChatReply(req.body.messages);
 	sendResponse(res, {
 		statusCode: httpStatus.OK,

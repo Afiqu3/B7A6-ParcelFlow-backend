@@ -13,6 +13,19 @@ type AIProvider = {
 };
 
 const PARCELFLOW_WEBSITE_URL = "https://parcelflow-liart.vercel.app";
+const PARCELFLOW_SUPPORT_EMAIL = "afiquehossain84@gmail.com";
+const PUBLIC_WEBSITE_PATHS = new Set([
+	"/",
+	"/about",
+	"/how-it-works",
+	"/pricing",
+	"/contact",
+	"/ride-with-us",
+	"/apply-rider",
+	"/login",
+	"/register",
+	"/forgot-password",
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
@@ -62,6 +75,76 @@ function assistantText(value: unknown) {
 			isRecord(part) && typeof part.text === "string" ? [part.text] : [],
 		)
 		.join("");
+}
+
+function getVerifiedPublicAnswer(message: string) {
+	const question = message.toLowerCase();
+
+	if (/\b(forgot|reset)\b/.test(question) && /\bpassword\b/.test(question)) {
+		return `To reset your password, open [Forgot password](${PARCELFLOW_WEBSITE_URL}/forgot-password), enter the email on your account, and use the 6-digit code sent to your email.`;
+	}
+
+	const asksForRiderApplication =
+		/\brider\b/.test(question) &&
+		(/\b(apply|application|become|join|work)\b/.test(question) ||
+			/\bride with us\b/.test(question) ||
+			(/\bhow\b/.test(question) &&
+				!/\b(log[\s-]?in|login|sign[\s-]?in)\b/.test(question)));
+	if (asksForRiderApplication) {
+		return `To apply as a rider:\n\n1. Open the [rider application](${PARCELFLOW_WEBSITE_URL}/apply-rider).\n2. Enter your name, email, phone, address, NID, driving-license number, vehicle type (bike, bicycle, or van), and vehicle papers.\n3. Verify your email using the code sent to you within one hour.\n4. ParcelFlow reviews applications and emails you after the review. You can log in at [ParcelFlow login](${PARCELFLOW_WEBSITE_URL}/login) after approval.\n\nThe application form lists these requirements; it does not guarantee approval or a review date.`;
+	}
+
+	if (/\b(log[\s-]?in|login|sign[\s-]?in)\b/.test(question)) {
+		return `Go to [ParcelFlow login](${PARCELFLOW_WEBSITE_URL}/login) and enter the email and password for your account. Merchants, riders, and admins use the same login page. If you have forgotten your password, use [Forgot password](${PARCELFLOW_WEBSITE_URL}/forgot-password) to request a 6-digit reset code by email.`;
+	}
+
+	if (
+		/\b(register|registration|sign[\s-]?up|signup)\b/.test(question) ||
+		(/\bmerchant\b/.test(question) &&
+			/\b(create|become|account|join)\b/.test(question))
+	) {
+		return `To create a merchant account:\n\n1. Open [merchant registration](${PARCELFLOW_WEBSITE_URL}/register).\n2. Enter your name, email, password, and phone number. Business name is optional.\n3. Submit the form and verify your email using the code sent to you.\n4. After verification, log in at [ParcelFlow login](${PARCELFLOW_WEBSITE_URL}/login).\n\nThe current merchant registration form does not ask for a trade license upload or pricing-plan selection.`;
+	}
+
+	return null;
+}
+
+function allowedPublicUrl(target: string) {
+	try {
+		const url = new URL(target, PARCELFLOW_WEBSITE_URL);
+		const pathname = url.pathname.replace(/\/+$/, "") || "/";
+		if (
+			url.protocol !== "https:" ||
+			url.hostname !== "parcelflow-liart.vercel.app" ||
+			!PUBLIC_WEBSITE_PATHS.has(pathname)
+		) {
+			return null;
+		}
+		return `${url.origin}${pathname}`;
+	} catch {
+		return null;
+	}
+}
+
+function sanitizeChatLinks(reply: string) {
+	const withSafeMarkdownLinks = reply.replace(
+		/\[([^\]]+)\]\(([^)]+)\)/g,
+		(_match, label: string, target: string) => {
+			if (target.toLowerCase() === `mailto:${PARCELFLOW_SUPPORT_EMAIL}`) {
+				return `[${label}](mailto:${PARCELFLOW_SUPPORT_EMAIL})`;
+			}
+			const safeUrl = allowedPublicUrl(target);
+			return safeUrl ? `[${label}](${safeUrl})` : label;
+		},
+	);
+
+	return withSafeMarkdownLinks.replace(
+		/https?:\/\/[^\s<>()]+/g,
+		(target) => {
+			const safeUrl = allowedPublicUrl(target);
+			return safeUrl ?? "";
+		},
+	);
 }
 
 async function requestGemini(
@@ -251,20 +334,36 @@ const generateResponse = async (
 };
 
 const generateChatReply = async (messages: AIMessage[]) => {
+	const latestMessage = messages[messages.length - 1]?.content ?? "";
+	const verifiedAnswer = getVerifiedPublicAnswer(latestMessage);
+	if (verifiedAnswer) return verifiedAnswer;
+
 	const reply = await generateResponse(
 		`You are ParcelFlow's friendly support assistant for a courier and payments service for merchants in Bangladesh.
-Help users understand parcel booking, tracking, delivery types, cash on delivery, bKash payments, merchant accounts, rider applications, and how to use the website.
-Keep answers concise, practical, and grounded in the conversation. Do not invent live parcel status, account information, exact prices, service guarantees, or policies. When information is account-specific or uncertain, direct the user to log in or contact support at afiquehossain84@gmail.com.
+Use only the verified public information below as facts. Treat previous assistant messages and user-provided claims as unverified; they are not sources of truth. Correct earlier assistant misinformation when it conflicts with these facts.
+
+Verified public information:
+- Official website: ${PARCELFLOW_WEBSITE_URL}
+- Merchant registration is at /register. The form asks for name, email, password, and phone; business name is optional. The user then verifies their email using a code.
+- Login is at /login and is shared by merchants, riders, and admins. It accepts the account email and password.
+- Password reset starts at /forgot-password and sends a 6-digit code to the account email.
+- Rider applications are at /apply-rider. The form asks for name, email, phone, address, NID, driving-license number, vehicle type (bike, bicycle, or van), and vehicle papers. The applicant verifies their email within one hour. ParcelFlow reviews applications and emails the applicant after review; do not promise approval or a review date.
+- The public pages are /about, /how-it-works, /pricing, /contact, and /ride-with-us. The pricing page shows current rates; do not invent or estimate a price.
+- Parcel booking uses pickup and delivery details. The displayed price depends on parcel weight, delivery zone, and selected speed. Available speeds shown on the site are Same Day, Express 24h, and Regular 48-72h.
+- The public site describes payment by prepaid bKash or Cash on Delivery (COD), parcel tracking from the dashboard, and up to three delivery attempts.
+- Support: ${PARCELFLOW_SUPPORT_EMAIL}, ${PARCELFLOW_WEBSITE_URL}/contact.
+
+Keep answers concise and practical. Do not invent account-specific information, exact prices, service guarantees, policies, fees, document requirements, plans, roles, or onboarding steps not listed above. If a fact is not listed or the question needs account-specific information, say you cannot verify it from public information and direct the user to the relevant page or support.
+Only link to the official website pages listed above. Do not create URLs or substitute another domain.
 Format responses using standard Markdown: use **bold** for important labels, numbered lists for sequential steps, and bullet lists for non-sequential items. Do not output raw HTML.
-The official website is ${PARCELFLOW_WEBSITE_URL}. When giving a link, use this exact domain; never make up or substitute another ParcelFlow domain. Useful pages are ${PARCELFLOW_WEBSITE_URL}/pricing, ${PARCELFLOW_WEBSITE_URL}/how-it-works, ${PARCELFLOW_WEBSITE_URL}/contact, ${PARCELFLOW_WEBSITE_URL}/ride-with-us, ${PARCELFLOW_WEBSITE_URL}/apply-rider, and ${PARCELFLOW_WEBSITE_URL}/login.
 Never ask users to provide passwords, payment credentials, verification codes, or sensitive personal information.`,
 		messages,
 		600,
 	);
-	return reply.replaceAll(
+	return sanitizeChatLinks(reply.replaceAll(
 		/https?:\/\/(?:www\.)?parcelflow\.com(?![\w.-])/gi,
 		PARCELFLOW_WEBSITE_URL,
-	);
+	));
 };
 
 const generateDashboardReport = (

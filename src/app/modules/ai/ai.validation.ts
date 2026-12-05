@@ -3,7 +3,7 @@ import z from "zod";
 const ChatMessageSchema = z
 	.object({
 		role: z.enum(["user", "assistant"]),
-		content: z.string().trim().min(1).max(1200),
+		content: z.string().trim().min(1),
 	})
 	.strict();
 
