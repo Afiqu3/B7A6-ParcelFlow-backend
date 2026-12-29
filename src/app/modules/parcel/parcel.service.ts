@@ -17,6 +17,7 @@ import { AppError } from "../../utils/AppError";
 import { calculateParcelPrice } from "../../utils/calculateParcelPrice";
 import { generateTrackingId } from "../../utils/generateTrackingId";
 import { refundBkashPayment } from "../../utils/refundBkashPayment";
+import { ACTIVE_ASSIGNMENT_STATUSES } from "../assignment/assignment.constants";
 import { ADMIN_STATUS_TRANSITIONS } from "./parcel.constants";
 import type {
     ICreateParcelPayload,
@@ -637,6 +638,14 @@ const cancelParcelByAdmin = async (
     return cancelParcelCore(parcelId, adminUserId, cancelReason);
 };
 
+const withPickupAssignmentFlag = <
+    T extends { assignments: Array<{ id: string }> },
+>(
+    parcel: T,
+) => {
+    return withPickupAssignmentFlag(parcel);
+};
+
 const getMyParcels = async (query: IQuery, userId: string) => {
     const limit = query.limit ? Number(query.limit) : 10;
     const page = query.page ? Number(query.page) : 1;
@@ -687,6 +696,14 @@ const getMyParcels = async (query: IQuery, userId: string) => {
         orderBy: { [sortBy]: sortOrder },
         include: {
             transaction: true,
+            assignments: {
+                where: {
+                    leg: "PICKUP",
+                    status: { in: ACTIVE_ASSIGNMENT_STATUSES },
+                },
+                select: { id: true },
+                take: 1,
+            },
             pickupCity: {
                 select: {
                     name: true,
@@ -715,7 +732,7 @@ const getMyParcels = async (query: IQuery, userId: string) => {
     });
 
     return {
-        data: parcels,
+        data: parcels.map(withPickupAssignmentFlag),
         meta: {
             page,
             limit,
@@ -856,6 +873,10 @@ const getSingleParcelAsAdmin = async (parcelId: string) => {
         },
     });
 
+    if (!parcel) {
+        throw new AppError(httpStatus.NOT_FOUND, "Parcel Not Found");
+    }
+
     return parcel;
 };
 
@@ -888,6 +909,14 @@ const getSingleParcelAsMerchant = async (parcelId: string, userId: string) => {
         where: { id: parcelId },
         include: {
             transaction: true,
+            assignments: {
+                where: {
+                    leg: "PICKUP",
+                    status: { in: ACTIVE_ASSIGNMENT_STATUSES },
+                },
+                select: { id: true },
+                take: 1,
+            },
             pickupCity: {
                 select: {
                     name: true,
@@ -911,7 +940,15 @@ const getSingleParcelAsMerchant = async (parcelId: string, userId: string) => {
         },
     });
 
-    return parcel;
+    if (!parcel) {
+        throw new AppError(httpStatus.NOT_FOUND, "Parcel Not Found");
+    }
+
+    const { assignments, ...parcelData } = parcel;
+    return {
+        ...parcelData,
+        hasActivePickupAssignment: assignments.length > 0,
+    };
 };
 
 const trackParcel = async (trackingId: string, userId: string) => {
@@ -983,6 +1020,22 @@ const deleteParcel = async (parcelId: string, userId: string) => {
         throw new AppError(
             httpStatus.BAD_REQUEST,
             "Only created parcels can be deleted",
+        );
+    }
+
+    const activePickupAssignment = await prisma.assignment.findFirst({
+        where: {
+            parcelId,
+            leg: "PICKUP",
+            status: { in: ACTIVE_ASSIGNMENT_STATUSES },
+        },
+        select: { id: true },
+    });
+
+    if (activePickupAssignment) {
+        throw new AppError(
+            httpStatus.CONFLICT,
+            "Cannot delete a parcel while a pickup rider is assigned. Cancel the pickup assignment first.",
         );
     }
 
