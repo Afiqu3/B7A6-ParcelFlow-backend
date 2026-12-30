@@ -643,9 +643,11 @@ const withPickupAssignmentFlag = <
 >(
     parcel: T,
 ) => {
-    return withPickupAssignmentFlag(parcel);
+    return {
+        ...parcel,
+        hasActivePickupAssignment: parcel.assignments.length > 0,
+    };
 };
-
 const getMyParcels = async (query: IQuery, userId: string) => {
     const limit = query.limit ? Number(query.limit) : 10;
     const page = query.page ? Number(query.page) : 1;
