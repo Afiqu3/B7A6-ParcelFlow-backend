@@ -17,12 +17,15 @@ const MerchantRegistrationZodSchema = z.object({
             /[^A-Za-z0-9]/,
             "Password must contain at least 1 Special Character",
         ),
-    merchantProfile: z
-        .object({
-            businessName: z.string().optional(),
-            phone: z.string("Provide your phone number"),
-        })
-        .optional(),
+    merchantProfile: z.object({
+        businessName: z.string().optional(),
+        phone: z.string("Provide your phone number"),
+        address: z
+            .string("Provide your address")
+            .trim()
+            .min(1, "Address is required")
+            .max(255, "Address must be at most 255 characters"),
+    }),
 });
 
 const MerchantEmailVerifyZodSchema = z.object({

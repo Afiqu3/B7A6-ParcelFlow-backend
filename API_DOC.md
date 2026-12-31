@@ -80,10 +80,14 @@ Passwords must be **at least 8 characters** and contain at least one lowercase l
   "name": "Acme Store",
   "email": "owner@acme.com",
   "password": "Secret@123",
-  "merchantProfile": { "phone": "01700000000", "businessName": "Acme" }
+  "merchantProfile": {
+    "phone": "01700000000",
+    "businessName": "Acme",
+    "address": "Mohammadpur, Dhaka"
+  }
 }
 ```
-`merchantProfile` is optional; when present, `phone` is required.
+`merchantProfile` is required. `phone` and `address` are required; `businessName` is optional.
 
 **POST `/verify-otp`**
 ```json
@@ -173,7 +177,7 @@ Credentials are emailed to `personalEmail`.
 
 **PATCH `/update-profile`**
 ```json
-{ "name": "Acme Store", "phone": "01700000000", "businessName": "Acme" }
+{ "name": "Acme Store", "phone": "01700000000", "businessName": "Acme", "address": "Mohammadpur, Dhaka" }
 ```
 All fields optional.
 

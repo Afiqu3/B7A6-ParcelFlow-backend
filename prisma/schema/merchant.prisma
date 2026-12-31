@@ -4,6 +4,7 @@ model MerchantProfile {
     email        String    @unique
     businessName String?
     phone        String
+    address      String
     isDeleted    Boolean   @default(false)
     deletedAt    DateTime?
     createdAt    DateTime  @default(now())

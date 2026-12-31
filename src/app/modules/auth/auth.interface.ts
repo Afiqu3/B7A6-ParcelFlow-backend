@@ -9,12 +9,13 @@ export interface IRegisterMerchantPayload {
 	name: string;
 	email: string;
 	password: string;
-	merchantProfile?: IMerchantProfile;
+	merchantProfile: IMerchantProfile;
 }
 
 interface IMerchantProfile {
 	businessName?: string;
 	phone: string;
+	address: string;
 }
 
 export interface IVerifyEmailPayload {

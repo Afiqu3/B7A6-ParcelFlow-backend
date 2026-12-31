@@ -87,6 +87,9 @@ const updateMerchantProfile = async (
                     businessName:
                         payload.businessName ??
                         existingMerchant.merchantProfile?.businessName,
+                    address:
+                        payload.address ??
+                        existingMerchant.merchantProfile?.address,
                 },
             },
         },
